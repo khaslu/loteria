@@ -1,4 +1,5 @@
-# Gera os pacotes. Ao enviar uma tag como v1.0.0, publica todos em uma release.
+# Gera os pacotes. Ao enviar uma tag como v1.0.0, publica todos na mesma release: cada
+# sistema envia seus arquivos assim que fica pronto, sem esperar os outros.
 # Executado à mão (Actions > Release > Run workflow), só gera os pacotes, sem publicar.
 name: Release
 
@@ -16,8 +17,31 @@ env:
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
 
 jobs:
+  # Começa como rascunho, que só fica público quando o primeiro sistema envia seus arquivos.
+  rascunho:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Criar o rascunho da release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+              --title "$GITHUB_REF_NAME" \
+              --notes "Os arquivos de cada sistema entram assim que ficam prontos. O do macOS (\`.dmg\`) pode demorar um pouco mais."
+
   pacotes:
+    needs: rascunho
+    # Na execução manual não há rascunho (skipped), e os pacotes são gerados mesmo assim.
+    if: ${{ !cancelled() && needs.rascunho.result != 'failure' }}
+    permissions:
+      contents: write
     strategy:
+      fail-fast: false # se um sistema falhar, os outros continuam
       matrix:
         include:
           - os: ubuntu-22.04 # versão antiga, para o AppImage rodar em mais distribuições
@@ -32,6 +56,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -91,20 +117,12 @@ jobs:
             dist/cli.${{ matrix.extensao }}
           if-no-files-found: error
 
-  publicar:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: pacotes
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: pacotes
-          merge-multiple: true
-      - name: Publicar a release
+      - name: Publicar na release
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" pacotes/* --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          gh release upload "$GITHUB_REF_NAME" --clobber \
+            dist/main.${{ matrix.extensao }} dist/cli.${{ matrix.extensao }}
+          gh release edit "$GITHUB_REF_NAME" --draft=false

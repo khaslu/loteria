@@ -205,7 +205,7 @@ O GitHub também roda os testes no Linux, no Windows e no macOS a cada envio par
 
 ## Publicar uma versão
 
-Envie uma tag começando com `v`. O GitHub testa, gera os seis arquivos e publica a release:
+Envie uma tag começando com `v`. O GitHub testa, gera os arquivos e publica a release. Cada sistema entra assim que fica pronto; o macOS costuma demorar mais:
 
 ```bash
 git tag v1.0.0
