@@ -1,0 +1,110 @@
+# Gera os pacotes. Ao enviar uma tag como v1.0.0, publica todos em uma release.
+# Executado à mão (Actions > Release > Run workflow), só gera os pacotes, sem publicar.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+
+jobs:
+  pacotes:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-22.04 # versão antiga, para o AppImage rodar em mais distribuições
+            extensao: AppImage
+          - os: windows-latest
+            extensao: exe
+          - os: macos-latest
+            extensao: dmg
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Bibliotecas do Qt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libdbus-1-3 libfontconfig1 libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
+      - run: pip install -r packaging/requirements.txt
+      - run: python -m unittest
+
+      - name: Gerar (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconfirm --onedir --name main main.py
+          pyinstaller --noconfirm --onedir --name cli cli.py
+          QT_QPA_PLATFORM=offscreen dist/main/main --testar
+          dist/cli/cli quina listar
+          curl -fsSL -o appimagetool "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  appimagetool" | sha256sum --check
+          chmod +x appimagetool
+          export APPIMAGETOOL="$PWD/appimagetool"
+          packaging/appimage.sh main "Loteria" false
+          packaging/appimage.sh cli "Loteria (terminal)" true
+          QT_QPA_PLATFORM=offscreen dist/main.AppImage --appimage-extract-and-run --testar
+          dist/cli.AppImage --appimage-extract-and-run quina listar
+
+      - name: Gerar (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --icon packaging/icone.png --name main main.py
+          pyinstaller --noconfirm --onefile --icon packaging/icone.png --name cli cli.py
+          QT_QPA_PLATFORM=offscreen dist/main.exe --testar
+          dist/cli.exe quina listar
+
+      - name: Gerar (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --windowed --icon packaging/icone.png --name main main.py
+          pyinstaller --noconfirm --onefile --name cli cli.py
+          QT_QPA_PLATFORM=offscreen dist/main.app/Contents/MacOS/main --testar
+          dist/cli quina listar
+          mkdir -p build/dmg-main build/dmg-cli
+          cp -R dist/main.app build/dmg-main/
+          ln -s /Applications build/dmg-main/Applications
+          cp dist/cli build/dmg-cli/
+          hdiutil create -volname Loteria -srcfolder build/dmg-main -format UDZO -ov dist/main.dmg
+          hdiutil create -volname "Loteria CLI" -srcfolder build/dmg-cli -format UDZO -ov dist/cli.dmg
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pacotes-${{ runner.os }}
+          path: |
+            dist/main.${{ matrix.extensao }}
+            dist/cli.${{ matrix.extensao }}
+          if-no-files-found: error
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: pacotes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: pacotes
+          merge-multiple: true
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" pacotes/* --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

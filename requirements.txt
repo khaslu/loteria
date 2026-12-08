@@ -1,0 +1,2 @@
+# Só a tela (main.py) precisa disto; os comandos (cli.py) usam apenas o Python.
+PyQt6>=6.5

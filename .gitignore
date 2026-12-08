@@ -1,0 +1,21 @@
+# Dados locais
+/data/
+/jogos.db*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Empacotamento
+/build/
+/dist/
+*.spec
+
+# Editores, ferramentas e sistema
+.claude/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
