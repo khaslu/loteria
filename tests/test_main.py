@@ -52,6 +52,9 @@ class Tela(TesteIsolado):
             for i in range(modelo.rowCount())
         ]
 
+    def test_icone_existe(self):
+        self.assertFalse(main.QIcon(str(main.ICONE)).pixmap(32).isNull())
+
     def test_lista_todas_as_loterias_pelo_titulo(self):
         itens = [self.janela.lista.item(i).text() for i in range(self.janela.lista.count())]
         self.assertEqual(itens, [regras.titulo for regras in LOTERIAS.values()])

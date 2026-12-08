@@ -34,6 +34,7 @@ CORES = {
     "mais_milionaria": "#5566a8",
 }
 ALGORITMOS_POR_LINHA = 5
+ICONE = Path(__file__).resolve().parent / "packaging" / "icone.png"
 NUMEROS_POR_LINHA = 25  # quebra os jogos da Lotomania em duas linhas
 
 
@@ -504,10 +505,14 @@ class Janela(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
+    app.setDesktopFileName("loteria")  # no Wayland, liga a janela ao atalho loteria.desktop
+    app.setWindowIcon(QIcon(str(ICONE)))
     janela = Janela()
     janela.show()
     if "--testar" in sys.argv:  # usado no CI: confere se o pacote abre e fecha em seguida
         asloterias.certificados()
+        if app.windowIcon().pixmap(32).isNull():
+            sys.exit("Erro: o ícone não está no pacote.")
         QTimer.singleShot(0, app.quit)
     sys.exit(app.exec())
 

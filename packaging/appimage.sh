@@ -11,7 +11,9 @@ appdir=build/$nome.AppDir
 mkdir -p "$appdir/usr"
 cp -r "dist/$nome" "$appdir/usr/bin"
 cp packaging/icone.png "$appdir/loteria.png"
-cat > "$appdir/$nome.desktop" <<DESKTOP
+atalho=loteria
+[ "$nome" = main ] || atalho=loteria-$nome
+cat > "$appdir/$atalho.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=$titulo

@@ -13,6 +13,7 @@ permissions:
 
 env:
   PYTHONUTF8: "1"
+  MSYS2_ARG_CONV_EXCL: "*" # no Windows, o bash não deve alterar o "origem:destino" do --add-data
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
 
@@ -74,7 +75,7 @@ jobs:
       - name: Gerar (Linux)
         if: runner.os == 'Linux'
         run: |
-          pyinstaller --noconfirm --onedir --name main main.py
+          pyinstaller --noconfirm --onedir --add-data packaging/icone.png:packaging --name main main.py
           pyinstaller --noconfirm --onedir --name cli cli.py
           QT_QPA_PLATFORM=offscreen dist/main/main --testar
           dist/cli/cli quina listar
@@ -90,7 +91,7 @@ jobs:
       - name: Gerar (Windows)
         if: runner.os == 'Windows'
         run: |
-          pyinstaller --noconfirm --onefile --windowed --icon packaging/icone.png --name main main.py
+          pyinstaller --noconfirm --onefile --windowed --icon packaging/icone.png --add-data packaging/icone.png:packaging --name main main.py
           pyinstaller --noconfirm --onefile --icon packaging/icone.png --name cli cli.py
           QT_QPA_PLATFORM=offscreen dist/main.exe --testar
           dist/cli.exe quina listar
@@ -98,7 +99,7 @@ jobs:
       - name: Gerar (macOS)
         if: runner.os == 'macOS'
         run: |
-          pyinstaller --noconfirm --windowed --icon packaging/icone.png --name main main.py
+          pyinstaller --noconfirm --windowed --icon packaging/icone.png --add-data packaging/icone.png:packaging --name main main.py
           pyinstaller --noconfirm --onefile --name cli cli.py
           QT_QPA_PLATFORM=offscreen dist/main.app/Contents/MacOS/main --testar
           dist/cli quina listar
