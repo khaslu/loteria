@@ -11,7 +11,7 @@ from catalogo import LOTERIAS
 from pastas import EMPACOTADO
 
 MAX_JOGOS = 10_000
-PROGRAMA = "cli" if EMPACOTADO else "./cli.py"
+PROGRAMA = "loteria-cli" if EMPACOTADO else "./cli.py"
 
 
 def _lista(nomes):

@@ -75,47 +75,47 @@ jobs:
       - name: Gerar (Linux)
         if: runner.os == 'Linux'
         run: |
-          pyinstaller --noconfirm --onedir --add-data packaging/icone.png:packaging --name main main.py
-          pyinstaller --noconfirm --onedir --name cli cli.py
-          QT_QPA_PLATFORM=offscreen dist/main/main --testar
-          dist/cli/cli quina listar
+          pyinstaller --noconfirm --onedir --add-data packaging/icone.png:packaging --name loteria-gui main.py
+          pyinstaller --noconfirm --onedir --name loteria-cli cli.py
+          QT_QPA_PLATFORM=offscreen dist/loteria-gui/loteria-gui --testar
+          dist/loteria-cli/loteria-cli quina listar
           curl -fsSL -o appimagetool "$APPIMAGETOOL_URL"
           echo "$APPIMAGETOOL_SHA256  appimagetool" | sha256sum --check
           chmod +x appimagetool
           export APPIMAGETOOL="$PWD/appimagetool"
-          packaging/appimage.sh main "Loteria" false
-          packaging/appimage.sh cli "Loteria (terminal)" true
-          QT_QPA_PLATFORM=offscreen dist/main.AppImage --appimage-extract-and-run --testar
-          dist/cli.AppImage --appimage-extract-and-run quina listar
+          packaging/appimage.sh loteria-gui "Loteria" false
+          packaging/appimage.sh loteria-cli "Loteria (terminal)" true
+          QT_QPA_PLATFORM=offscreen dist/loteria-gui.AppImage --appimage-extract-and-run --testar
+          dist/loteria-cli.AppImage --appimage-extract-and-run quina listar
 
       - name: Gerar (Windows)
         if: runner.os == 'Windows'
         run: |
-          pyinstaller --noconfirm --onefile --windowed --icon packaging/icone.png --add-data packaging/icone.png:packaging --name main main.py
-          pyinstaller --noconfirm --onefile --icon packaging/icone.png --name cli cli.py
-          QT_QPA_PLATFORM=offscreen dist/main.exe --testar
-          dist/cli.exe quina listar
+          pyinstaller --noconfirm --onefile --windowed --icon packaging/icone.png --add-data packaging/icone.png:packaging --name loteria-gui main.py
+          pyinstaller --noconfirm --onefile --icon packaging/icone.png --name loteria-cli cli.py
+          QT_QPA_PLATFORM=offscreen dist/loteria-gui.exe --testar
+          dist/loteria-cli.exe quina listar
 
       - name: Gerar (macOS)
         if: runner.os == 'macOS'
         run: |
-          pyinstaller --noconfirm --windowed --icon packaging/icone.png --add-data packaging/icone.png:packaging --name main main.py
-          pyinstaller --noconfirm --onefile --name cli cli.py
-          QT_QPA_PLATFORM=offscreen dist/main.app/Contents/MacOS/main --testar
-          dist/cli quina listar
+          pyinstaller --noconfirm --windowed --icon packaging/icone.png --add-data packaging/icone.png:packaging --name loteria-gui main.py
+          pyinstaller --noconfirm --onefile --name loteria-cli cli.py
+          QT_QPA_PLATFORM=offscreen dist/loteria-gui.app/Contents/MacOS/loteria-gui --testar
+          dist/loteria-cli quina listar
           mkdir -p build/dmg-main build/dmg-cli
-          cp -R dist/main.app build/dmg-main/
+          cp -R dist/loteria-gui.app build/dmg-main/
           ln -s /Applications build/dmg-main/Applications
-          cp dist/cli build/dmg-cli/
-          hdiutil create -volname Loteria -srcfolder build/dmg-main -format UDZO -ov dist/main.dmg
-          hdiutil create -volname "Loteria CLI" -srcfolder build/dmg-cli -format UDZO -ov dist/cli.dmg
+          cp dist/loteria-cli build/dmg-cli/
+          hdiutil create -volname Loteria -srcfolder build/dmg-main -format UDZO -ov dist/loteria-gui.dmg
+          hdiutil create -volname "Loteria CLI" -srcfolder build/dmg-cli -format UDZO -ov dist/loteria-cli.dmg
 
       - uses: actions/upload-artifact@v7
         with:
           name: pacotes-${{ runner.os }}
           path: |
-            dist/main.${{ matrix.extensao }}
-            dist/cli.${{ matrix.extensao }}
+            dist/loteria-gui.${{ matrix.extensao }}
+            dist/loteria-cli.${{ matrix.extensao }}
           if-no-files-found: error
 
       - name: Publicar na release
@@ -125,5 +125,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release upload "$GITHUB_REF_NAME" --clobber \
-            dist/main.${{ matrix.extensao }} dist/cli.${{ matrix.extensao }}
+            dist/loteria-gui.${{ matrix.extensao }} dist/loteria-cli.${{ matrix.extensao }}
           gh release edit "$GITHUB_REF_NAME" --draft=false

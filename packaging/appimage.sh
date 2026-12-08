@@ -11,8 +11,9 @@ appdir=build/$nome.AppDir
 mkdir -p "$appdir/usr"
 cp -r "dist/$nome" "$appdir/usr/bin"
 cp packaging/icone.png "$appdir/loteria.png"
-atalho=loteria
-[ "$nome" = main ] || atalho=loteria-$nome
+# O atalho da tela se chama loteria.desktop, como em setDesktopFileName no main.py.
+atalho=$nome
+[ "$nome" != loteria-gui ] || atalho=loteria
 cat > "$appdir/$atalho.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application

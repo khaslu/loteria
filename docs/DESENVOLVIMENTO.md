@@ -10,10 +10,10 @@ pip install -r requirements.txt
 
 No Debian e no Ubuntu, use `sudo apt install python3-pyqt6`.
 
-| Programa | Comando |
-| --- | --- |
-| Tela | `./main.py` |
-| Linha de comando | `./cli.py` |
+| Programa | Pelo código | Executável na release |
+| --- | --- | --- |
+| Tela | `./main.py` | `loteria-gui` |
+| Linha de comando | `./cli.py` | `loteria-cli` |
 
 Pelo código, o banco e as planilhas ficam na pasta do projeto. No programa instalado, ficam na pasta do usuário.
 

@@ -26,9 +26,9 @@ Baixe o arquivo do seu sistema na [página de downloads](https://github.com/khas
 
 | Sistema | Baixe | Como abrir |
 | --- | --- | --- |
-| **Windows** | `main.exe` | Dê dois cliques. Se aparecer um aviso azul, clique em **Mais informações** e em **Executar assim mesmo** |
-| **Linux** (x86_64) | `main.AppImage` | Nas propriedades do arquivo, permita a execução e dê dois cliques |
-| **macOS** (M1 ou mais novo) | `main.dmg` | Abra e arraste o `main` para Applications. Se for bloqueado, libere em **Ajustes > Privacidade e Segurança** |
+| **Windows** | `loteria-gui.exe` | Dê dois cliques. Se aparecer um aviso azul, clique em **Mais informações** e em **Executar assim mesmo** |
+| **Linux** (x86_64) | `loteria-gui.AppImage` | Nas propriedades do arquivo, permita a execução e dê dois cliques |
+| **macOS** (M1 ou mais novo) | `loteria-gui.dmg` | Abra e arraste o `loteria-gui` para Applications. Se for bloqueado, libere em **Ajustes > Privacidade e Segurança** |
 
 Os avisos do Windows e do macOS aparecem porque o programa não tem assinatura digital paga.
 
@@ -75,17 +75,17 @@ Mais sorteados, menos sorteados, aleatório, atrasados, quentes do momento, casa
 
 ## Usar pelo terminal
 
-Se preferir comandos, baixe o `cli` na mesma página. No macOS, abra o `cli.dmg` e copie o `cli` para uma pasta sua.
+Se preferir comandos, baixe o `loteria-cli` na mesma página. No macOS, abra o `loteria-cli.dmg` e copie o `loteria-cli` para uma pasta sua.
 
 | Para | Windows | Linux | macOS |
 | --- | --- | --- | --- |
-| Gerar 10 jogos | `.\cli.exe mega_sena 10` | `./cli.AppImage mega_sena 10` | `./cli mega_sena 10` |
-| Ver os jogos | `.\cli.exe mega_sena listar` | `./cli.AppImage mega_sena listar` | `./cli mega_sena listar` |
-| Apagar os jogos | `.\cli.exe mega_sena limpar` | `./cli.AppImage mega_sena limpar` | `./cli mega_sena limpar` |
-| Atualizar os resultados | `.\cli.exe atualizar` | `./cli.AppImage atualizar` | `./cli atualizar` |
-| Ver a ajuda | `.\cli.exe` | `./cli.AppImage` | `./cli` |
+| Gerar 10 jogos | `.\loteria-cli.exe mega_sena 10` | `./loteria-cli.AppImage mega_sena 10` | `./loteria-cli mega_sena 10` |
+| Ver os jogos | `.\loteria-cli.exe mega_sena listar` | `./loteria-cli.AppImage mega_sena listar` | `./loteria-cli mega_sena listar` |
+| Apagar os jogos | `.\loteria-cli.exe mega_sena limpar` | `./loteria-cli.AppImage mega_sena limpar` | `./loteria-cli mega_sena limpar` |
+| Atualizar os resultados | `.\loteria-cli.exe atualizar` | `./loteria-cli.AppImage atualizar` | `./loteria-cli atualizar` |
+| Ver a ajuda | `.\loteria-cli.exe` | `./loteria-cli.AppImage` | `./loteria-cli` |
 
-- No Linux, antes do primeiro uso, rode `chmod +x cli.AppImage`.
+- No Linux, antes do primeiro uso, rode `chmod +x loteria-cli.AppImage`.
 - No terminal, `limpar` apaga **sem pedir confirmação**, e gerar depois do sorteio apaga os jogos antigos sem avisar.
 - Até 9 jogos, o terminal usa só o algoritmo "mais sorteados". A partir de 10, usa todos.
 
