@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Loteria: jogos no carrinho",
+  "description": "Lê os jogos copiados do programa Loteria e os coloca no carrinho do site Loterias Online da Caixa.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "111",
+  "icons": { "128": "icone.png" },
+  "action": { "default_title": "Abrir o Loterias Online" },
+  "background": { "service_worker": "fundo.js" },
+  "permissions": ["clipboardRead"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.loteriasonline.caixa.gov.br/*"],
+      "js": ["jogos.js", "caixa.js", "painel.js"]
+    }
+  ]
+}

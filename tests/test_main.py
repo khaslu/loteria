@@ -127,12 +127,12 @@ class Tela(TesteIsolado):
     def test_copiar_selecionados_ou_todos(self):
         self.gerar(3)
         self.janela.botao_copiar.click()
-        todos = APP.clipboard().text().splitlines()
-        self.assertEqual(len(todos), 3)
+        titulo, *todos = APP.clipboard().text().splitlines()
+        self.assertEqual((titulo, len(todos)), ("Mega-Sena", 3))
         self.assertRegex(todos[0], r"^Jogo 1: (\d\d - ){5}\d\d  \([^)]+\)$")
         self.janela.tabela_jogos.selectRow(1)
         self.janela.botao_copiar.click()
-        self.assertEqual(APP.clipboard().text(), todos[1])
+        self.assertEqual(APP.clipboard().text(), f"Mega-Sena\n{todos[1]}")
 
     def test_salvar(self):
         self.gerar(2)

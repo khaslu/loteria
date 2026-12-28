@@ -472,7 +472,8 @@ class Janela(QMainWindow):
         texto = list(linhas(self.regras.nome, self.jogos))
         selecao = sorted(i.row() for i in self.tabela_jogos.selectionModel().selectedRows())
         texto = [texto[i] for i in selecao] or texto
-        QApplication.clipboard().setText("\n".join(texto))
+        # A extensão do Chrome usa o título para saber de qual loteria são os jogos.
+        QApplication.clipboard().setText("\n".join([self.regras.titulo, *texto]))
         self.statusBar().showMessage(f"{plural(len(texto), 'jogo copiado', 'jogos copiados')}.")
 
     def salvar(self):
