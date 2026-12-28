@@ -47,8 +47,9 @@ WHERE loteria = 'super_sete' ORDER BY concurso DESC LIMIT 10;
 | `asloterias.py` | Baixa os resultados e gera os jogos |
 | `algoritmos.py` | Algoritmos das loterias de números |
 | `algoritmos_digitos.py` | Algoritmos da Super Sete e da Loteria Federal |
+| `externas.py` | Lê as apostas de fora do programa e acha as repetidas |
 | `pastas.py` | Define onde ficam o banco e as planilhas |
-| `historico.py` | Guarda os resultados e os jogos gerados em SQLite |
+| `historico.py` | Guarda os resultados e os jogos em SQLite |
 | `data/` | Planilhas baixadas. Só são lidas de novo se o banco for apagado |
 | `jogos.db` | Banco com os resultados e os jogos gerados |
 | `requirements.txt` | Dependência da tela |

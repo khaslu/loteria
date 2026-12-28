@@ -1,4 +1,4 @@
-"""Banco SQLite com os resultados dos sorteios e os jogos gerados.
+"""Banco SQLite com os resultados dos sorteios e os jogos, gerados ou externos.
 
 Os resultados ficam para sempre. Os jogos, só até sair o resultado do concurso deles.
 """
@@ -9,6 +9,7 @@ from typing import NamedTuple
 from pastas import pasta_de_dados
 
 ARQUIVO = pasta_de_dados() / "jogos.db"
+_COLUNAS_JOGOS = "loteria TEXT, concurso INTEGER, numeros TEXT, algoritmo TEXT, extra TEXT"
 
 
 class Concurso(NamedTuple):
@@ -28,17 +29,21 @@ def _transacao():
         with closing(sqlite3.connect(ARQUIVO, timeout=30, isolation_level=None)) as con:
             # Trava já na leitura, para duas execuções simultâneas não repetirem jogos.
             con.execute("BEGIN IMMEDIATE")
-            con.execute(
-                "CREATE TABLE IF NOT EXISTS jogos ("
-                " loteria TEXT, concurso INTEGER, numeros TEXT, algoritmo TEXT, extra TEXT,"
-                " PRIMARY KEY (loteria, concurso, numeros))"
-            )
-            colunas = [coluna[1] for coluna in con.execute("PRAGMA table_info(jogos)")]
+            con.execute(f"CREATE TABLE IF NOT EXISTS jogos ({_COLUNAS_JOGOS})")
+            info = con.execute("PRAGMA table_info(jogos)").fetchall()
+            colunas = [coluna[1] for coluna in info]
             if "algoritmo" not in colunas:
                 # Banco antigo: na época só existia o algoritmo "mais sorteados".
                 con.execute("ALTER TABLE jogos ADD COLUMN algoritmo TEXT DEFAULT 'mais sorteados'")
             if "extra" not in colunas:
                 con.execute("ALTER TABLE jogos ADD COLUMN extra TEXT DEFAULT ''")
+            if any(coluna[5] for coluna in info):
+                # Banco antigo: a chave primária impedia guardar uma aposta externa repetida.
+                nomes = "loteria, concurso, numeros, algoritmo, extra"
+                con.execute(f"CREATE TABLE jogos_novo ({_COLUNAS_JOGOS})")
+                con.execute(f"INSERT INTO jogos_novo ({nomes}) SELECT {nomes} FROM jogos ORDER BY rowid")
+                con.execute("DROP TABLE jogos")
+                con.execute("ALTER TABLE jogos_novo RENAME TO jogos")
             con.execute(
                 "CREATE TABLE IF NOT EXISTS resultados ("
                 " loteria TEXT, concurso INTEGER, sorteio INTEGER, data TEXT, numeros TEXT,"
@@ -92,7 +97,7 @@ def guardar_resultados(loteria, resultados):
 
 
 def listar(loteria):
-    """Devolve (concurso, [(jogo, algoritmo, extra), ...]), na ordem em que foram gerados."""
+    """Devolve (concurso, [(jogo, algoritmo, extra), ...]), na ordem em que foram incluídos."""
     with _transacao() as con:
         linhas = con.execute(
             "SELECT concurso, numeros, algoritmo, extra FROM jogos WHERE loteria = ?1 AND concurso ="

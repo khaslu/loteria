@@ -134,6 +134,62 @@ class Tela(TesteIsolado):
         self.janela.botao_copiar.click()
         self.assertEqual(APP.clipboard().text(), todos[1])
 
+    def externas(self, texto, repetidas=None):
+        """Adiciona as apostas do texto; `repetidas` é a resposta ao alerta."""
+        dialogo = main.DialogoExternas(self.janela.regras)
+        self.addCleanup(dialogo.deleteLater)
+        dialogo.texto.setPlainText(texto)
+        self.assertTrue(dialogo.adicionar.isEnabled(), dialogo.situacao.text())
+        alerta = mock.Mock(return_value=repetidas)
+        with mock.patch.object(self.janela, "_pedir_externas", return_value=dialogo.jogos), \
+                mock.patch.object(self.janela, "_alertar_repetidas", alerta):
+            self.janela.botao_externas.click()
+        self.assertEqual(self.erros, [])
+        return alerta
+
+    def test_apostas_externas_entram_na_lista_e_na_copia(self):
+        self.gerar(2)
+        alerta = self.externas("56 55 31 15 13 03\n01,02,03,04,05,06")
+        alerta.assert_not_called()
+        self.assertEqual([linha[1:] for linha in self.celulas(self.janela.tabela_jogos)[2:]],
+                         [["03 - 13 - 15 - 31 - 55 - 56", "externa"], ["01 - 02 - 03 - 04 - 05 - 06", "externa"]])
+        self.janela.tabela_jogos.clearSelection()
+        self.janela.botao_copiar.click()
+        self.assertEqual(APP.clipboard().text().splitlines()[2:], ["03-13-15-31-55-56", "01-02-03-04-05-06"])
+
+    def test_alerta_de_aposta_repetida(self):
+        self.gerar(1)
+        gerada = self.janela.jogos[0][0]
+        invertida = "-".join(map(str, reversed(gerada)))
+        texto = f"{invertida}\n01-02-03-04-05-06\n06-05-04-03-02-01"
+
+        alerta = self.externas(texto, repetidas=None)
+        repetidas, tem_novas = alerta.call_args.args
+        self.assertEqual([jogo for jogo, *_ in repetidas], [gerada, (1, 2, 3, 4, 5, 6)])
+        self.assertTrue(tem_novas)
+        self.assertEqual(len(self.janela.jogos), 1)
+
+        self.externas(texto, repetidas="novas")
+        self.assertEqual([jogo for jogo, *_ in self.janela.jogos], [gerada, (1, 2, 3, 4, 5, 6)])
+
+        self.externas(invertida, repetidas="todas")
+        self.assertEqual(len(self.janela.jogos), 3)
+        self.janela.tabela_jogos.clearSelection()
+        self.janela.botao_copiar.click()
+        self.assertIn("1 aposta repetida", self.janela.statusBar().currentMessage())
+
+    def test_apostas_externas_sem_jogos_antes(self):
+        self.externas("01-02-03-04-05-06")
+        self.assertEqual(historico.listar("mega_sena"), (6, [((1, 2, 3, 4, 5, 6), "externa", "")]))
+
+    def test_dialogo_de_externas_mostra_o_erro(self):
+        dialogo = main.DialogoExternas(LOTERIAS["mega_sena"])
+        self.addCleanup(dialogo.deleteLater)
+        self.assertFalse(dialogo.adicionar.isEnabled())
+        dialogo.texto.setPlainText("01-02-03-04-05-06\n01-02-03")
+        self.assertFalse(dialogo.adicionar.isEnabled())
+        self.assertIn("Linha 2: tem 3 número(s)", dialogo.situacao.text())
+
     def test_salvar(self):
         self.gerar(2)
         arquivo = self.pasta / "jogos.txt"

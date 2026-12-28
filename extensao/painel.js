@@ -76,7 +76,12 @@
     if (!lido.jogos.length) return avisar("Nenhum jogo no texto.", true);
     jogos = lido.jogos;
     $("adicionar").disabled = false;
-    avisar(`${plural(jogos.length)} da ${Jogos.LOTERIAS[$("loteria").value].titulo}.`);
+    const quantos = `${plural(jogos.length)} da ${Jogos.LOTERIAS[$("loteria").value].titulo}.`;
+    const repetidos = Jogos.repetidos($("loteria").value, jogos);
+    if (!repetidos.length) return avisar(quantos);
+    const lista = repetidos.slice(0, 3).map((jogo) => jogo.linha).join("\n");
+    const resto = repetidos.length > 3 ? `\n… e mais ${repetidos.length - 3}.` : "";
+    avisar(`${quantos}\n⚠ ${repetidos.length === 1 ? "Aposta repetida" : "Apostas repetidas"}:\n${lista}${resto}`, true);
   }
 
   function mudouTexto(evento) {

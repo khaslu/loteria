@@ -52,3 +52,12 @@ test("recusa jogos errados", () => {
   assert.match(erro("dia_de_sorte", "01 - 02 - 03 - 04 - 05 - 06 - 07"), /falta o complemento/);
   assert.match(erro("mega_sena", "01 - 02 - 03 - 04 - 05 - 06 + trevos: 1 e 2"), /não tem complemento/);
 });
+
+test("acha apostas repetidas em outra ordem", () => {
+  const repetidos = (loteria, texto) => Jogos.repetidos(loteria, Jogos.ler(loteria, texto).jogos).map((j) => j.linha);
+  assert.deepEqual(repetidos("mega_sena", "01-02-03-04-05-60\n07-08-09-10-11-12\n60-05-04-03-02-01"), ["60-05-04-03-02-01"]);
+  assert.deepEqual(repetidos("super_sete", "0-9-3-3-7-1-5\n9-0-3-3-7-1-5"), []);
+  const numeros = "01-02-03-04-05-06";
+  assert.deepEqual(repetidos("mais_milionaria", `${numeros} + trevos: 1 e 2\n${numeros} + trevos: 1 e 3`), []);
+  assert.equal(repetidos("mais_milionaria", `${numeros} + trevos: 1 e 2\n${numeros} + trevos: 2 e 1`).length, 1);
+});

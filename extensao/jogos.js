@@ -96,7 +96,20 @@ const Jogos = (() => {
     return { jogos, erros };
   }
 
-  return { LOTERIAS, MESES, simplificar, possiveis, ler };
+  // Jogos com os mesmos números, em qualquer ordem, e o mesmo complemento de outro anterior.
+  function repetidos(loteria, jogos) {
+    const vistos = new Set();
+    return jogos.filter(({ numeros, extra }) => {
+      const ordem = LOTERIAS[loteria].digitos ? numeros : [...numeros].sort((a, b) => a - b);
+      const complemento = Array.isArray(extra) ? [...extra].sort().join() : simplificar(extra || "");
+      const chave = `${ordem.join()}+${complemento}`;
+      if (vistos.has(chave)) return true;
+      vistos.add(chave);
+      return false;
+    });
+  }
+
+  return { LOTERIAS, MESES, simplificar, possiveis, ler, repetidos };
 })();
 
 if (typeof module !== "undefined") module.exports = Jogos;
