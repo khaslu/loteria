@@ -59,7 +59,7 @@ A extensão do Chrome marca os jogos copiados no site [Loterias Online](https://
 
 **Instalar:**
 
-1. Baixe o `loteria-extensao.zip` na [página de downloads](https://github.com/khaslu/loteria/releases/latest) e extraia em uma pasta que você não vá apagar.
+1. Baixe o `loteria-chrome-extensao.zip` na [página de downloads](https://github.com/khaslu/loteria/releases/latest) e extraia em uma pasta que você não vá apagar.
 2. No Chrome, abra `chrome://extensions` e ligue o **Modo do desenvolvedor**.
 3. Clique em **Carregar sem compactação** e escolha a pasta extraída.
 
