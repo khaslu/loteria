@@ -60,6 +60,16 @@ def linhas(loteria, jogos):
         yield f"Jogo {i:>{largura}}: {numeros}  ({algoritmo})"
 
 
+def linhas_simples(regras, jogos):
+    """Só os números, um jogo por linha: fácil de ler e de juntar com jogos de outras pessoas.
+
+    O complemento (mês, time ou trevos) continua, porque faz parte da aposta.
+    """
+    for jogo, _algoritmo, extra in jogos:
+        numeros = regras.formatar(jogo).replace(" ", "")
+        yield f"{numeros} + {extra}" if extra else numeros
+
+
 def mostrar(loteria, jogos):
     for linha in linhas(loteria, jogos):
         print(linha)

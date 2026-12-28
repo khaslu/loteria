@@ -2,24 +2,29 @@ const assert = require("node:assert");
 const test = require("node:test");
 const Jogos = require("../jogos.js");
 
-const mega = "Mega-Sena\nJogo 1: 04 - 08 - 15 - 16 - 23 - 42  (mais sorteados)\nJogo 2: 01 - 02 - 03 - 04 - 05 - 60  (primos)";
+const antigo = "Mega-Sena\nJogo 1: 04 - 08 - 15 - 16 - 23 - 42  (mais sorteados)\nJogo 2: 01 - 02 - 03 - 04 - 05 - 60  (primos)";
 
-test("lê o texto do botão Copiar", () => {
-  assert.equal(Jogos.detectar(mega), "mega_sena");
-  const { jogos, erros } = Jogos.ler("mega_sena", mega);
+test("lê linhas só com números, também as escritas por outras pessoas", () => {
+  const texto = "03-13-15-31-55-56\n\n1, 2, 3, 4, 5, 6\r\n 07 08 09 10 11 12 ";
+  assert.deepEqual(Jogos.possiveis(texto), ["mega_sena"]);
+  const { jogos, erros } = Jogos.ler("mega_sena", texto);
   assert.deepEqual(erros, []);
-  assert.deepEqual(jogos.map((j) => j.numeros), [[4, 8, 15, 16, 23, 42], [1, 2, 3, 4, 5, 60]]);
+  assert.deepEqual(jogos.map((j) => j.numeros), [[3, 13, 15, 31, 55, 56], [1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12]]);
 });
 
-test("sem o título, a loteria não é adivinhada", () => {
-  const texto = mega.split("\n").slice(1).join("\r\n");
-  assert.equal(Jogos.detectar(texto), null);
-  assert.equal(Jogos.ler("mega_sena", texto).jogos.length, 2);
+test("aceita linhas com número do jogo, algoritmo e título", () => {
+  assert.deepEqual(Jogos.possiveis(antigo), ["mega_sena"]);
+  const { jogos, erros } = Jogos.ler("mega_sena", `${antigo}\n07-08-09-10-11-12`);
+  assert.deepEqual(erros, []);
+  assert.deepEqual(jogos.map((j) => j.numeros), [[4, 8, 15, 16, 23, 42], [1, 2, 3, 4, 5, 60], [7, 8, 9, 10, 11, 12]]);
 });
 
-test("reconhece o título de todas as loterias", () => {
-  for (const [nome, { titulo }] of Object.entries(Jogos.LOTERIAS)) assert.equal(Jogos.detectar(titulo), nome);
-  assert.equal(Jogos.detectar("Loteria Federal\nJogo 1: 12345"), "loteria_federal");
+test("não adivinha quando há dúvida", () => {
+  assert.deepEqual(Jogos.possiveis("01-02-03-04-05-50"), ["mega_sena", "dupla_sena"]);
+  assert.deepEqual(Jogos.possiveis("Dupla Sena\n01-02-03-04-05-50"), ["dupla_sena"]);
+  assert.deepEqual(Jogos.possiveis("01-02-03-04-05-60\n01-02-03"), []);
+  assert.deepEqual(Jogos.possiveis("01234\n54321"), ["loteria_federal"]);
+  assert.deepEqual(Jogos.possiveis(""), []);
 });
 
 test("lê os complementos", () => {

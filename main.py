@@ -25,7 +25,7 @@ import algoritmos
 import asloterias
 import historico
 from catalogo import LOTERIAS
-from cli import MAX_JOGOS, linhas
+from cli import MAX_JOGOS, linhas_simples
 
 CORES = {
     "mega_sena": "#209869", "quina": "#4b2a9b", "lotofacil": "#930089",
@@ -469,11 +469,10 @@ class Janela(QMainWindow):
         )
 
     def copiar(self):
-        texto = list(linhas(self.regras.nome, self.jogos))
+        texto = list(linhas_simples(self.regras, self.jogos))
         selecao = sorted(i.row() for i in self.tabela_jogos.selectionModel().selectedRows())
         texto = [texto[i] for i in selecao] or texto
-        # A extensão do Chrome usa o título para saber de qual loteria são os jogos.
-        QApplication.clipboard().setText("\n".join([self.regras.titulo, *texto]))
+        QApplication.clipboard().setText("\n".join(texto))
         self.statusBar().showMessage(f"{plural(len(texto), 'jogo copiado', 'jogos copiados')}.")
 
     def salvar(self):
@@ -484,7 +483,7 @@ class Janela(QMainWindow):
         if not arquivo:
             return
         try:
-            texto = "\n".join(linhas(self.regras.nome, self.jogos)) + "\n"
+            texto = "\n".join(linhas_simples(self.regras, self.jogos)) + "\n"
             Path(arquivo).write_text(texto, encoding="utf-8")
         except OSError as erro:
             self._erro(erro)

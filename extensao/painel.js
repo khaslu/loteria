@@ -30,7 +30,7 @@
       <header><h2>Jogos no carrinho</h2>
         <button class="discreto" id="fechar" aria-label="Fechar">✕</button></header>
       <label>Jogos copiados<textarea id="texto" spellcheck="false"
-        placeholder="No programa, clique em Copiar. Aqui, clique em Colar."></textarea></label>
+        placeholder="Um jogo por linha, como 03-13-15-31-55-56"></textarea></label>
       <label>Loteria<select id="loteria"><option value="">Escolha…</option></select></label>
       <p id="aviso" role="status"></p>
       <div class="acoes">
@@ -44,6 +44,7 @@
   const plural = (n) => (n === 1 ? "1 jogo" : `${n} jogos`);
   let jogos = [];
   let parar = false;
+  let anterior = ""; // texto antes da última mudança
 
   for (const [nome, regras] of Object.entries(Jogos.LOTERIAS)) {
     $("loteria").add(new Option(regras.titulo, nome));
@@ -59,10 +60,14 @@
     $("adicionar").disabled = true;
     const texto = $("texto").value;
     if (!texto.trim()) return avisar("");
-    if (Jogos.detectar(texto) === "loteria_federal") {
+    const possiveis = Jogos.possiveis(texto);
+    if (possiveis[0] === "loteria_federal") {
       return avisar("A Loteria Federal é vendida por bilhete, então não dá para adicionar o palpite.", true);
     }
-    if (!$("loteria").value) return avisar("Escolha a loteria destes jogos.");
+    if (!$("loteria").value) {
+      const nomes = possiveis.map((nome) => Jogos.LOTERIAS[nome].titulo).join(" e ");
+      return avisar(nomes ? `Estes números servem para ${nomes}. Escolha a loteria.` : "Escolha a loteria destes jogos.");
+    }
     const lido = Jogos.ler($("loteria").value, texto);
     if (lido.erros.length) {
       const resto = lido.erros.length > 3 ? `\n… e mais ${lido.erros.length - 3}.` : "";
@@ -74,9 +79,14 @@
     avisar(`${plural(jogos.length)} da ${Jogos.LOTERIAS[$("loteria").value].titulo}.`);
   }
 
-  function mudouTexto() {
-    const loteria = Jogos.detectar($("texto").value);
-    if (loteria) $("loteria").value = loteria in Jogos.LOTERIAS ? loteria : "";
+  function mudouTexto(evento) {
+    const texto = $("texto").value;
+    const possiveis = Jogos.possiveis(texto);
+    // Ao trocar os jogos por outros, a loteria escolhida para os de antes não vale mais.
+    const trocou = !texto.trim() || (evento.inputType === "insertFromPaste" && !texto.includes(anterior));
+    anterior = texto.trim();
+    if (possiveis.length === 1) [$("loteria").value] = possiveis; // a Federal não está na lista: fica vazio
+    else if (trocou) $("loteria").value = "";
     conferir();
   }
 
@@ -116,7 +126,9 @@
     ocupado(false);
     // Só ficam no campo os que faltam, para tentar de novo sem repetir jogo no carrinho.
     const faltam = lista.slice(feitos);
-    $("texto").value = faltam.length ? [titulo, ...faltam.map((jogo) => jogo.linha)].join("\n") : "";
+    $("texto").value = faltam.map((jogo) => jogo.linha).join("\n");
+    anterior = $("texto").value;
+    if (!faltam.length) $("loteria").value = "";
     conferir();
     if (falha) {
       avisar(`${plural(feitos)} no carrinho. Parei no seguinte: ${falha.message}\n`

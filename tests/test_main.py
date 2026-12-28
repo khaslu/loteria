@@ -127,19 +127,30 @@ class Tela(TesteIsolado):
     def test_copiar_selecionados_ou_todos(self):
         self.gerar(3)
         self.janela.botao_copiar.click()
-        titulo, *todos = APP.clipboard().text().splitlines()
-        self.assertEqual((titulo, len(todos)), ("Mega-Sena", 3))
-        self.assertRegex(todos[0], r"^Jogo 1: (\d\d - ){5}\d\d  \([^)]+\)$")
+        todos = APP.clipboard().text().splitlines()
+        self.assertEqual(len(todos), 3)
+        self.assertRegex(todos[0], r"^(\d\d-){5}\d\d$")
         self.janela.tabela_jogos.selectRow(1)
         self.janela.botao_copiar.click()
-        self.assertEqual(APP.clipboard().text(), f"Mega-Sena\n{todos[1]}")
+        self.assertEqual(APP.clipboard().text(), todos[1])
 
     def test_salvar(self):
         self.gerar(2)
         arquivo = self.pasta / "jogos.txt"
         with mock.patch.object(main.QFileDialog, "getSaveFileName", return_value=(str(arquivo), "")):
             self.janela.botao_salvar.click()
-        self.assertEqual(len(arquivo.read_text(encoding="utf-8").splitlines()), 2)
+        salvos = arquivo.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(salvos), 2)
+        self.assertRegex(salvos[0], r"^(\d\d-){5}\d\d$")
+
+    def test_texto_exportado_mantem_o_complemento(self):
+        def texto(nome, jogo, extra=""):
+            return list(main.linhas_simples(LOTERIAS[nome], [(jogo, "primos", extra)]))
+
+        self.assertEqual(texto("mais_milionaria", (1, 2, 3, 4, 5, 50), "trevos: 2 e 5"),
+                         ["01-02-03-04-05-50 + trevos: 2 e 5"])
+        self.assertEqual(texto("super_sete", (0, 9, 3, 3, 7, 1, 5)), ["0-9-3-3-7-1-5"])
+        self.assertEqual(texto("loteria_federal", (0, 1, 2, 3, 4)), ["01234"])
 
     def test_atualizar_todas_informa_as_falhas(self):
         def atualizar(regras):

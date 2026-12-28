@@ -1,4 +1,4 @@
-// Lê e confere o texto copiado do programa (botão Copiar, Salvar ou loteria-cli).
+// Lê e confere os jogos: os copiados do programa, os do loteria-cli ou os escritos por alguém.
 // As regras são as mesmas do catalogo.py; tests/test_extensao.py confere se batem.
 const Jogos = (() => {
   const MESES = [
@@ -46,7 +46,7 @@ const Jogos = (() => {
     const regras = LOTERIAS[loteria];
     const corpo = linha.replace(/^\s*jogo\s+\d+\s*:/i, "").replace(/\s*\([^()]*\)\s*$/, "").trim();
     const [numerosTexto, ...resto] = corpo.split(/\s\+\s/);
-    if (!/^\d+(?:[\s,;-]+\d+)*$/.test(numerosTexto)) throw new Error("não parece um jogo");
+    if (!/^\d+(?:[\s,;.|-]+\d+)*$/.test(numerosTexto)) throw new Error("não parece um jogo");
     const numeros = numerosTexto.match(/\d+/g).map(Number);
     if (numeros.length !== regras.porJogo) {
       throw new Error(`tem ${numeros.length} números, e a ${regras.titulo} usa ${regras.porJogo}`);
@@ -60,19 +60,32 @@ const Jogos = (() => {
     return { linha: linha.trim(), numeros, extra };
   }
 
-  // Loteria escrita na primeira linha do texto, ou null.
-  function detectar(texto) {
+  // Loteria escrita na primeira linha do texto, ou null. O título é opcional.
+  function lerTitulo(texto) {
     const primeira = simplificar(texto.split(/\r?\n/).find((linha) => linha.trim()) || "");
     const achada = Object.entries(LOTERIAS).find(([, regras]) => simplificar(regras.titulo) === primeira);
     if (achada) return achada[0];
     return primeira === "loteriafederal" ? "loteria_federal" : null;
   }
 
+  // Loterias em que todas as linhas são jogos válidos. A Mega-Sena e a Dupla Sena se confundem
+  // quando nenhum número passa de 50: aí voltam as duas, e a pessoa escolhe.
+  function possiveis(texto) {
+    const titulo = lerTitulo(texto);
+    if (titulo) return [titulo];
+    const linhas = texto.split(/\r?\n/).filter((linha) => linha.trim());
+    if (linhas.length && linhas.every((linha) => /^\s*\d{5}\s*$/.test(linha))) return ["loteria_federal"];
+    return Object.keys(LOTERIAS).filter((loteria) => {
+      const { jogos, erros } = ler(loteria, texto);
+      return jogos.length > 0 && !erros.length;
+    });
+  }
+
   // Devolve {jogos, erros}. Um erro diz a linha e o motivo.
   function ler(loteria, texto) {
     const jogos = [];
     const erros = [];
-    const temTitulo = detectar(texto) !== null;
+    const temTitulo = lerTitulo(texto) !== null;
     texto.split(/\r?\n/).filter((linha) => linha.trim()).slice(temTitulo ? 1 : 0).forEach((linha, i) => {
       try {
         jogos.push(lerJogo(loteria, linha));
@@ -83,7 +96,7 @@ const Jogos = (() => {
     return { jogos, erros };
   }
 
-  return { LOTERIAS, MESES, simplificar, detectar, ler };
+  return { LOTERIAS, MESES, simplificar, possiveis, ler };
 })();
 
 if (typeof module !== "undefined") module.exports = Jogos;

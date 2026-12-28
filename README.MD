@@ -43,7 +43,7 @@ Na primeira vez, o programa baixa os resultados, então precisa de internet. Dep
 
 | Botão | O que faz |
 | --- | --- |
-| **Copiar** | Copia os jogos selecionados ou, sem seleção, todos, com o nome da loteria na primeira linha |
+| **Copiar** | Copia os jogos selecionados ou, sem seleção, todos. Sai só o jogo, um por linha: `03-13-15-31-55-56` |
 | **Salvar…** | Salva os jogos em um arquivo de texto |
 | **Apagar jogos…** | Apaga os jogos guardados da loteria, depois de confirmar |
 | **Atualizar resultados** | Busca os resultados de todas as loterias, sem mexer nos jogos |
@@ -70,7 +70,8 @@ A extensão do Chrome marca os jogos copiados no site [Loterias Online](https://
 4. Confira o carrinho antes de pagar.
 
 - Se o site recusar um jogo, a extensão para e mantém no campo só os que faltam.
-- Jogos copiados do terminal ou de um arquivo salvo não têm o nome da loteria. Escolha a loteria no painel.
+- Para incluir jogos de outras pessoas, cole ou digite no campo do painel, um por linha. Números separados por hífen, espaço ou vírgula funcionam.
+- A loteria é reconhecida pelos números. Se nenhum passar de 50, um jogo de 6 números serve para a Mega-Sena e para a Dupla Sena, e o painel pede para você escolher.
 - Perto da Mega da Virada, os jogos da Mega-Sena vão para ela, porque é o único concurso que o site oferece.
 - A Loteria Federal fica de fora: nela se compra bilhete.
 - Se a Caixa mudar o site, a extensão pode parar de funcionar até ser atualizada.

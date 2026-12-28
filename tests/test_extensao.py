@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from catalogo import LOTERIAS, MESES
-from cli import linhas
+from cli import linhas, linhas_simples
 
 EXTENSAO = Path(__file__).resolve().parent.parent / "extensao"
 EXTRAS = {"dia_de_sorte": "mês: Março", "timemania": "time: SANTOS/SP", "mais_milionaria": "trevos: 2 e 5"}
@@ -39,12 +39,17 @@ class ExtensaoTest(unittest.TestCase):
         for nome, regras in LOTERIAS.items():
             if nome == "loteria_federal":
                 continue
-            with self.subTest(nome):
-                jogo = tuple(range(1, regras.por_jogo + 1))
-                texto = "\n".join([regras.titulo, *linhas(nome, [(jogo, "aleatório", EXTRAS.get(nome, ""))])])
-                lido = self.node("{nome: Jogos.detectar(entrada), ...Jogos.ler(Jogos.detectar(entrada), entrada)}", texto)
-                self.assertEqual((lido["nome"], lido["erros"]), (nome, []))
-                self.assertEqual(tuple(lido["jogos"][0]["numeros"]), jogo)
+            jogo = tuple(range(1, regras.por_jogo)) + (regras.total,)
+            jogos = [(jogo, "aleatório", EXTRAS.get(nome, ""))]
+            for origem, texto in (("tela", linhas_simples(regras, jogos)),
+                                  ("terminal", linhas(nome, jogos))):
+                with self.subTest(nome, origem=origem):
+                    lido = self.node(f"{{nomes: Jogos.possiveis(entrada), ...Jogos.ler('{nome}', entrada)}}",
+                                     "\n".join(texto))
+                    esperado = ["mega_sena", "dupla_sena"] if nome == "dupla_sena" else [nome]
+                    self.assertEqual((lido["nomes"], lido["erros"]), (esperado, []))
+                    self.assertEqual(tuple(n or 100 if nome == "lotomania" else n
+                                           for n in lido["jogos"][0]["numeros"]), jogo)
 
     def test_leitura_no_javascript(self):
         subprocess.run(["node", "--test", str(EXTENSAO / "tests" / "jogos.test.js")],
