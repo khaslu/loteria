@@ -43,7 +43,7 @@ Na primeira vez, o programa baixa os resultados, então precisa de internet. Dep
 
 | Botão | O que faz |
 | --- | --- |
-| **Copiar** | Copia os jogos selecionados ou, sem seleção, todos |
+| **Copiar** | Copia os jogos selecionados ou, sem seleção, todos, com o nome da loteria na primeira linha |
 | **Salvar…** | Salva os jogos em um arquivo de texto |
 | **Apagar jogos…** | Apaga os jogos guardados da loteria, depois de confirmar |
 | **Atualizar resultados** | Busca os resultados de todas as loterias, sem mexer nos jogos |
@@ -51,6 +51,29 @@ Na primeira vez, o programa baixa os resultados, então precisa de internet. Dep
 Na aba **Resultados**, você vê os sorteios anteriores.
 
 > **Confira antes de gerar de novo.** Os jogos ficam guardados até você gerar outros depois do sorteio. O programa avisa e pede confirmação antes de apagá-los.
+
+## Colocar os jogos no carrinho da Caixa
+
+A extensão do Chrome marca os jogos copiados no site [Loterias Online](https://www.loteriasonline.caixa.gov.br) e coloca cada um no carrinho. Ela para aí: quem confere e paga é você.
+
+**Instalar:**
+
+1. Baixe o `loteria-extensao.zip` na [página de downloads](https://github.com/khaslu/loteria/releases/latest) e extraia em uma pasta que você não vá apagar.
+2. No Chrome, abra `chrome://extensions` e ligue o **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** e escolha a pasta extraída.
+
+**Usar:**
+
+1. No programa, clique em **Copiar**.
+2. Entre na sua conta no Loterias Online. O botão da extensão abre o site.
+3. No canto da página, clique em **Adicionar jogos** e em **Adicionar ao carrinho**.
+4. Confira o carrinho antes de pagar.
+
+- Se o site recusar um jogo, a extensão para e mantém no campo só os que faltam.
+- Jogos copiados do terminal ou de um arquivo salvo não têm o nome da loteria. Escolha a loteria no painel.
+- Perto da Mega da Virada, os jogos da Mega-Sena vão para ela, porque é o único concurso que o site oferece.
+- A Loteria Federal fica de fora: nela se compra bilhete.
+- Se a Caixa mudar o site, a extensão pode parar de funcionar até ser atualizada.
 
 ## Loterias
 

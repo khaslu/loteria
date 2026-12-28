@@ -103,10 +103,10 @@
     ocupado(true);
     try {
       avisar(`Abrindo a ${titulo}…`);
-      await Caixa.abrir(loteria);
+      const nome = await Caixa.abrir(loteria);
       for (const jogo of lista) {
         if (parar) break;
-        avisar(`Adicionando o jogo ${feitos + 1} de ${lista.length}…`);
+        avisar(`${nome}: adicionando o jogo ${feitos + 1} de ${lista.length}…`);
         await Caixa.adicionar(loteria, jogo);
         feitos += 1;
       }
