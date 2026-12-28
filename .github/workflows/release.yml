@@ -110,12 +110,17 @@ jobs:
           hdiutil create -volname Loteria -srcfolder build/dmg-main -format UDZO -ov dist/loteria-gui.dmg
           hdiutil create -volname "Loteria CLI" -srcfolder build/dmg-cli -format UDZO -ov dist/loteria-cli.dmg
 
+      - name: Extensão do Chrome
+        if: runner.os == 'Linux'
+        run: cd extensao && zip -r ../dist/loteria-chrome-extensao.zip . -x 'tests/*'
+
       - uses: actions/upload-artifact@v7
         with:
           name: pacotes-${{ runner.os }}
           path: |
             dist/loteria-gui.${{ matrix.extensao }}
             dist/loteria-cli.${{ matrix.extensao }}
+            dist/loteria-chrome-extensao.zip
           if-no-files-found: error
 
       - name: Publicar na release
@@ -126,4 +131,7 @@ jobs:
         run: |
           gh release upload "$GITHUB_REF_NAME" --clobber \
             dist/loteria-gui.${{ matrix.extensao }} dist/loteria-cli.${{ matrix.extensao }}
+          if [ -f dist/loteria-chrome-extensao.zip ]; then # só é gerada no Linux
+            gh release upload "$GITHUB_REF_NAME" --clobber dist/loteria-chrome-extensao.zip
+          fi
           gh release edit "$GITHUB_REF_NAME" --draft=false

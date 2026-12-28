@@ -11,8 +11,8 @@ try:
     )
     from PyQt6.QtGui import QColor, QIcon, QKeySequence, QPixmap, QShortcut
     from PyQt6.QtWidgets import (
-        QApplication, QCheckBox, QFileDialog, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QListWidget,
-        QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QSpinBox,
+        QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QListWidget,
+        QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QSpinBox,
         QTableView, QTabWidget, QToolButton, QVBoxLayout, QWidget,
     )
 except ImportError:
@@ -23,9 +23,10 @@ except ImportError:
 
 import algoritmos
 import asloterias
+import externas
 import historico
 from catalogo import LOTERIAS
-from cli import MAX_JOGOS, linhas
+from cli import MAX_JOGOS, linhas_simples
 
 CORES = {
     "mega_sena": "#209869", "quina": "#4b2a9b", "lotofacil": "#930089",
@@ -99,6 +100,40 @@ class Tarefa(QObject):
             pass  # a janela foi fechada antes de terminar
 
 
+class DialogoExternas(QDialog):
+    """Pede apostas de fora do programa, uma por linha, e só aceita se todas estiverem certas."""
+
+    def __init__(self, regras, pai=None):
+        super().__init__(pai)
+        self.regras, self.jogos = regras, []
+        self.setWindowTitle(f"Adicionar apostas – {regras.titulo}")
+        self.resize(520, 320)
+        ajuda = QLabel(f"Digite ou cole uma aposta por linha. Exemplo:\n{externas.exemplo(regras)}")
+        ajuda.setWordWrap(True)
+        self.texto = QPlainTextEdit()
+        self.situacao = QLabel()
+        self.situacao.setWordWrap(True)
+        self.botoes = QDialogButtonBox()
+        self.adicionar = self.botoes.addButton("Adicionar", QDialogButtonBox.ButtonRole.AcceptRole)
+        self.botoes.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
+        coluna = QVBoxLayout(self)
+        for widget in (ajuda, self.texto, self.situacao, self.botoes):
+            coluna.addWidget(widget)
+        self.texto.textChanged.connect(self.conferir)
+        self.botoes.accepted.connect(self.accept)
+        self.botoes.rejected.connect(self.reject)
+        self.conferir()
+
+    def conferir(self):
+        self.jogos, erros = externas.ler(self.regras, self.texto.toPlainText())
+        self.adicionar.setEnabled(bool(self.jogos) and not erros)
+        if erros:
+            resto = f"\n… e mais {len(erros) - 3}." if len(erros) > 3 else ""
+            self.situacao.setText("\n".join(erros[:3]) + resto)
+        else:
+            self.situacao.setText(plural(len(self.jogos), "aposta", "apostas") if self.jogos else "")
+
+
 class Janela(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -143,6 +178,8 @@ class Janela(QMainWindow):
         self.botao_copiar = QPushButton("Copiar")
         self.botao_copiar.setToolTip("Copia os jogos selecionados ou, sem seleção, todos")
         self.botao_salvar = QPushButton("Salvar…")
+        self.botao_externas = QPushButton("Adicionar apostas…")
+        self.botao_externas.setToolTip("Inclui na lista apostas de fora do programa, como as de outras pessoas")
         self.botao_limpar = QPushButton("Apagar jogos…")
         self.tabela_jogos = self._criar_tabela()
         self.tabela_resultados = self._criar_tabela()
@@ -160,6 +197,7 @@ class Janela(QMainWindow):
         self.botao_gerar.clicked.connect(lambda: self.gerar())
         self.botao_copiar.clicked.connect(lambda: self.copiar())
         self.botao_salvar.clicked.connect(lambda: self.salvar())
+        self.botao_externas.clicked.connect(lambda: self.adicionar_externas())
         self.botao_limpar.clicked.connect(lambda: self.limpar())
         atalho = QShortcut(QKeySequence.StandardKey.Copy, self.tabela_jogos)
         atalho.setContext(Qt.ShortcutContext.WidgetShortcut)
@@ -194,6 +232,7 @@ class Janela(QMainWindow):
         botoes = QHBoxLayout()
         botoes.addWidget(self.botao_copiar)
         botoes.addWidget(self.botao_salvar)
+        botoes.addWidget(self.botao_externas)
         botoes.addStretch()
         botoes.addWidget(self.botao_limpar)
         jogos.addLayout(botoes)
@@ -353,7 +392,8 @@ class Janela(QMainWindow):
 
     def _liberar_botoes(self):
         livre = self.tarefa is None
-        for widget in (self.quantidade, self.grupo_algoritmos, self.botao_atualizar, self.lista):
+        for widget in (self.quantidade, self.grupo_algoritmos, self.botao_atualizar, self.botao_externas,
+                       self.lista):
             widget.setEnabled(livre)
         marcados = len(self.escolhidos)
         self.botao_gerar.setEnabled(livre and marcados > 0)
@@ -418,10 +458,11 @@ class Janela(QMainWindow):
 
         self._executar("Atualizando…", buscar, pronto)
 
-    def gerar(self):
-        """Atualiza os resultados e gera os jogos, confirmando antes se algum for ser apagado."""
-        regras, quantidade = self.regras, self.quantidade.value()
-        escolhidos = self.escolhidos
+    def _para_o_proximo_concurso(self, acao, ao_perguntar):
+        """Atualiza os resultados e chama acao(resultados, erro), confirmando antes se os jogos
+        guardados são de um concurso que já saiu, porque serão apagados.
+        """
+        regras = self.regras
 
         def buscar(_progresso):
             resultados, _, erro = asloterias.atualizar(regras)
@@ -432,28 +473,90 @@ class Janela(QMainWindow):
         def com_resultados(resposta):
             resultados, erro = resposta
             if self.jogos and self.concurso <= max(resultados) and not self._confirmar(
-                f"O resultado do concurso {self.concurso} já saiu. Gerar novos jogos apaga "
+                f"O resultado do concurso {self.concurso} já saiu. {ao_perguntar} apaga "
                 f"{plural(len(self.jogos), 'jogo guardado', 'jogos guardados')} dele.",
-                "Apagar e gerar",
+                "Apagar e continuar",
             ):
                 return
+            acao(resultados, erro)
+
+        self._executar("Buscando resultados…", buscar, com_resultados)
+
+    def _mostrar_novos(self, quantos, mensagem, erro):
+        if erro:
+            mensagem += " Sem acesso ao site: usei os resultados já guardados."
+        self.statusBar().showMessage(mensagem)
+        self.abas.setCurrentIndex(0)
+        primeiro = len(self.jogos) - quantos
+        if primeiro:  # destaca os novos, que ficam depois dos que já existiam
+            self._selecionar(primeiro, len(self.jogos) - 1)
+
+    def gerar(self):
+        """Gera os jogos para o próximo concurso."""
+        regras, quantidade = self.regras, self.quantidade.value()
+        escolhidos = self.escolhidos
+
+        def acao(resultados, erro):
             self._executar(
                 "Gerando jogos…",
                 lambda _progresso: asloterias.gerar(regras, quantidade, resultados, escolhidos),
-                lambda novos: pronto(novos, erro),
+                lambda novos: self._mostrar_novos(
+                    len(novos), f"{plural(len(novos), 'jogo gerado', 'jogos gerados')}.", erro
+                ),
             )
 
-        def pronto(novos, erro):
-            mensagem = f"{plural(len(novos), 'jogo gerado', 'jogos gerados')}."
-            if erro:
-                mensagem += " Sem acesso ao site: usei os resultados já guardados."
-            self.statusBar().showMessage(mensagem)
-            self.abas.setCurrentIndex(0)
-            primeiro = len(self.jogos) - len(novos)
-            if primeiro:  # destaca os novos, que ficam depois dos que já existiam
-                self._selecionar(primeiro, len(self.jogos) - 1)
+        self._para_o_proximo_concurso(acao, "Gerar novos jogos")
 
-        self._executar("Buscando resultados…", buscar, com_resultados)
+    def _pedir_externas(self):
+        dialogo = DialogoExternas(self.regras, self)
+        return dialogo.jogos if dialogo.exec() == QDialog.DialogCode.Accepted else []
+
+    def _alertar_repetidas(self, repetidas, tem_novas):
+        """Mostra as repetidas. Devolve "todas", "novas" ou None, se a pessoa cancelar."""
+        mostradas = "\n".join(linhas_simples(self.regras, repetidas[:5]))
+        if len(repetidas) > 5:
+            mostradas += f"\n… e mais {len(repetidas) - 5}."
+        caixa = QMessageBox(
+            QMessageBox.Icon.Warning, "Aposta repetida",
+            f"{plural(len(repetidas), 'aposta repetida', 'apostas repetidas')}:\n\n{mostradas}",
+            parent=self,
+        )
+        papel = QMessageBox.ButtonRole.AcceptRole
+        novas = caixa.addButton("Adicionar só as novas", papel) if tem_novas else None
+        todas = caixa.addButton("Adicionar mesmo assim", papel)
+        cancelar = caixa.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
+        caixa.setDefaultButton(novas or cancelar)
+        caixa.exec()
+        if caixa.clickedButton() is todas:
+            return "todas"
+        return "novas" if novas and caixa.clickedButton() is novas else None
+
+    def adicionar_externas(self):
+        """Inclui apostas de fora do programa, alertando sobre as repetidas."""
+        regras, jogos = self.regras, self._pedir_externas()
+        if not jogos:
+            return
+
+        def acao(resultados, erro):
+            proximo = max(resultados) + 1
+            guardados = self.jogos if self.concurso == proximo else []
+            novas, repetidas = externas.separar_repetidas(jogos, guardados)
+            escolha = self._alertar_repetidas(repetidas, bool(novas)) if repetidas else "todas"
+            if escolha is None:
+                return
+            incluir = jogos if escolha == "todas" else novas
+            try:
+                with historico.jogos_do_concurso(regras.nome, proximo) as (_, lista):
+                    lista += incluir
+            except RuntimeError as falha:
+                self._erro(falha)
+                return
+            self.mostrar()
+            self._mostrar_novos(
+                len(incluir), f"{plural(len(incluir), 'aposta adicionada', 'apostas adicionadas')}.", erro
+            )
+
+        self._para_o_proximo_concurso(acao, "Adicionar apostas")
 
     def _selecionar(self, primeira, ultima):
         modelo = self.tabela_jogos.model()
@@ -469,11 +572,14 @@ class Janela(QMainWindow):
         )
 
     def copiar(self):
-        texto = list(linhas(self.regras.nome, self.jogos))
         selecao = sorted(i.row() for i in self.tabela_jogos.selectionModel().selectedRows())
-        texto = [texto[i] for i in selecao] or texto
-        QApplication.clipboard().setText("\n".join(texto))
-        self.statusBar().showMessage(f"{plural(len(texto), 'jogo copiado', 'jogos copiados')}.")
+        jogos = [self.jogos[i] for i in selecao] or self.jogos
+        QApplication.clipboard().setText("\n".join(linhas_simples(self.regras, jogos)))
+        mensagem = f"{plural(len(jogos), 'jogo copiado', 'jogos copiados')}."
+        repetidas = len(externas.separar_repetidas(jogos)[1])
+        if repetidas:
+            mensagem += f" Atenção: {plural(repetidas, 'aposta repetida', 'apostas repetidas')}."
+        self.statusBar().showMessage(mensagem)
 
     def salvar(self):
         sugestao = Path.home() / f"{self.regras.nome}_{self.concurso}.txt"
@@ -483,7 +589,7 @@ class Janela(QMainWindow):
         if not arquivo:
             return
         try:
-            texto = "\n".join(linhas(self.regras.nome, self.jogos)) + "\n"
+            texto = "\n".join(linhas_simples(self.regras, self.jogos)) + "\n"
             Path(arquivo).write_text(texto, encoding="utf-8")
         except OSError as erro:
             self._erro(erro)

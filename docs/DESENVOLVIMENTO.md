@@ -47,15 +47,28 @@ WHERE loteria = 'super_sete' ORDER BY concurso DESC LIMIT 10;
 | `asloterias.py` | Baixa os resultados e gera os jogos |
 | `algoritmos.py` | Algoritmos das loterias de números |
 | `algoritmos_digitos.py` | Algoritmos da Super Sete e da Loteria Federal |
+| `externas.py` | Lê as apostas de fora do programa e acha as repetidas |
 | `pastas.py` | Define onde ficam o banco e as planilhas |
-| `historico.py` | Guarda os resultados e os jogos gerados em SQLite |
+| `historico.py` | Guarda os resultados e os jogos em SQLite |
 | `data/` | Planilhas baixadas. Só são lidas de novo se o banco for apagado |
 | `jogos.db` | Banco com os resultados e os jogos gerados |
 | `requirements.txt` | Dependência da tela |
+| `extensao/` | Extensão do Chrome que coloca os jogos no carrinho da Caixa |
 | `packaging/` | Logo e arquivos para gerar os pacotes |
 | `docs/` | Documentação e imagem do README |
 | `.github/workflows/` | Testes e releases automáticos no GitHub |
 | `tests/` | Testes automáticos |
+
+## Extensão do Chrome
+
+Em `chrome://extensions`, com o Modo do desenvolvedor ligado, use **Carregar sem compactação** e escolha a pasta `extensao/`. Depois de mudar algo, clique em recarregar na extensão e atualize a página da Caixa.
+
+| Arquivo | Função |
+| --- | --- |
+| `jogos.js` | Lê e confere os jogos copiados. As regras repetem as do `catalogo.py`, e um teste avisa se ficarem diferentes |
+| `caixa.js` | Marca o volante e coloca no carrinho. É o único que depende das páginas da Caixa |
+| `painel.js` | Painel no canto da página |
+| `fundo.js` | Abre o site ao clicar no botão da extensão |
 
 ## Testes
 
@@ -64,6 +77,8 @@ Rode na pasta do projeto depois de qualquer alteração:
 ```bash
 python3 -m unittest
 ```
+
+Os testes da extensão precisam do Node.js 20 ou mais novo e são pulados sem ele. Eles não acessam o site da Caixa: depois de mudar `caixa.js`, teste no site e esvazie o carrinho.
 
 Os testes não abrem janelas, não usam a internet nem tocam em `jogos.db` ou em `data/`. Se você mudar uma regra de propósito (por exemplo, `QUANTIDADE_GRANDE`), ajuste também o teste correspondente.
 
